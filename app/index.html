@@ -318,6 +318,17 @@ tbody tr:hover td{background:rgba(255,255,255,.02)}
 .stack i{display:block;height:100%}
 .hero.staff strong{font-size:44px}
 .mt{margin-top:12px}
+#bell.on{color:var(--gold2);border-color:rgba(214,168,78,.5)}
+#bell.off{position:relative}
+#bell.off::after{content:"";position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--red)}
+#alertbar{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:90;width:min(560px,calc(100% - 24px));display:flex;align-items:center;gap:12px;padding:12px 12px 12px 14px;border-radius:18px;background:#211a0c;border:1px solid rgba(214,168,78,.6);box-shadow:0 16px 40px rgba(0,0,0,.55);animation:abIn .35s cubic-bezier(.2,1.4,.4,1)}
+@keyframes abIn{from{transform:translate(-50%,-30px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+#alertbar .ab-ic{width:42px;height:42px;border-radius:13px;background:var(--grad);color:#1a1408;display:grid;place-items:center;flex:none;animation:ring 1s ease-in-out 2}
+@keyframes ring{0%,100%{transform:rotate(0)}20%{transform:rotate(-14deg)}40%{transform:rotate(12deg)}60%{transform:rotate(-8deg)}80%{transform:rotate(5deg)}}
+#alertbar .ab-mid{flex:1;min-width:0}#alertbar .ab-mid b{display:block;font-size:14.5px}#alertbar .ab-mid span{font-size:13px;color:var(--muted)}
+#alertbar .icon-btn{width:36px;height:36px}
+.alert-steps{margin:10px 0 0;padding-left:20px;color:var(--muted);font-size:13.5px}.alert-steps li{margin:4px 0}
+.okline{display:flex;align-items:center;gap:8px;font-size:14px;margin:6px 0}.okline i{width:9px;height:9px;border-radius:50%;background:var(--green)}.okline.no i{background:var(--red)}
 @media (max-width:899px){#v-book .two > .card:last-child{order:-1}}
 .pend{background:rgba(214,168,78,.07);border:1px solid rgba(214,168,78,.3);border-radius:16px;padding:14px 14px 4px;margin-bottom:16px}
 .pend .group-h{display:flex;align-items:center;gap:8px;margin:0}
@@ -362,6 +373,7 @@ tbody tr:hover td{background:rgba(255,255,255,.02)}
 <body>
 <div id="loader" class="hidden"></div>
 <div id="toast" class="hidden"></div>
+<div id="alertbar" class="hidden"><span class="ab-ic" data-ic="bell"></span><div class="ab-mid"><b id="ab-title"></b><span id="ab-body"></span></div><button class="btn sm gold" id="ab-open">Open</button><button class="icon-btn" id="ab-x" data-ic="x" aria-label="Close"></button></div>
 <div id="done" class="hidden"><div class="done-ring" data-ic="check"></div><p id="done-txt">Saved</p><small id="done-sub"></small></div>
 
 <!-- ================= LOGIN ================= -->
@@ -411,6 +423,7 @@ tbody tr:hover td{background:rgba(255,255,255,.02)}
       <div class="hello"><span id="greet">Namaste</span><b id="who"></b></div>
       <div class="right">
         <span class="badge" id="role"></span>
+        <button class="icon-btn" id="bell" data-ic="bell" title="Sound &amp; notifications" aria-label="Sound and notifications"></button>
         <button class="icon-btn" id="logout" data-ic="logout" title="Log out" aria-label="Log out"></button>
       </div>
     </header>
@@ -627,6 +640,24 @@ tbody tr:hover td{background:rgba(255,255,255,.02)}
             <p class="muted" style="margin-top:0">When a staff member books an appointment, an email is sent here. Install the Gmail app on your phone to get it as a phone notification.</p>
             <label for="s-mail">Admin email</label>
             <div class="inline"><input id="s-mail" type="email" placeholder="you@gmail.com"><button class="btn gold" id="s-mail-save">Save</button></div>
+          </div>
+        </div>
+        <div class="two">
+          <div class="card" style="grid-column:1/-1">
+            <div class="card-head"><h3>Alerts &amp; reminders</h3><button class="btn sm" id="al-test"><span data-ic="bell"></span>Test sound</button></div>
+            <p class="muted" style="margin-top:0">While the app is open on a phone or computer, new bookings and 15-minute reminders ring with a tone and show a phone notification. Each person taps the 🔔 bell at the top once to allow it.</p>
+            <div class="two" style="margin:0">
+              <div class="form-box" style="margin:0">
+                <h4>When the app is closed</h4>
+                <div class="okline" id="al-rem"><i></i><span></span></div>
+                <label class="check"><input type="checkbox" id="al-email"> Email me 15 minutes before each appointment</label>
+                <p class="muted" style="margin:8px 0 0">To switch reminders on: open Apps Script, choose <b>setupReminders</b> at the top and press <b>Run</b> once.</p>
+              </div>
+              <div class="form-box" style="margin:0">
+                <h4>Telegram group (alerts with sound for everyone, even when the app is closed)</h4>
+                <div id="al-tg"></div>
+              </div>
+            </div>
           </div>
         </div>
         <div class="two">
@@ -933,6 +964,7 @@ async function boot(){
   $('b-date').value = S.today; $('b-date').min = S.today;
   $('f-date').min = S.today;
   S.type = 'Service'; S.gender = 'Gents'; renderGender(); renderType(); renderTiles(); resetForm();
+  initNotify();
   renderDay(d.day); setCounts(d.counts); renderAttBar(d.att);
   show('entry');
   startPolling();
@@ -955,18 +987,105 @@ function setCounts(c){
   const bookN = (c.apptPending || 0) || (isAdmin() ? (c.apptNew || 0) : (c.apptToday || 0));
   $('nb-book').textContent = bookN ? bookN : '';
   $('nb-follow').textContent = c.followDue ? c.followDue : '';
-  if ((c.apptPending || 0) > lastPend) toast('🔔 New online booking request – open Bookings to confirm it.');
-  else if (isAdmin() && c.apptNew > lastNew) toast('🔔 New appointment booked. Open Bookings to see it.');
-  lastNew = c.apptNew || 0; lastPend = c.apptPending || 0;
+  processAlerts(c);
 }
 function startPolling(){
   stopPolling();
   pollTimer = setInterval(() => {
-    if (!S.token || document.hidden) return;
+    if (!S.token) return;
     google.script.run.withSuccessHandler(setCounts).withFailureHandler(() => {}).getCounts(S.token);
-  }, 60000);
+  }, 30000);
 }
 function stopPolling(){ if (pollTimer) clearInterval(pollTimer); pollTimer = null; }
+
+/* ================= Sound, vibration & phone notifications ================= */
+let AC = null, SWR = null;
+function unlockAudio(){
+  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch(e){}
+}
+['pointerdown','keydown','touchstart'].forEach(ev => document.addEventListener(ev, unlockAudio, { passive:true }));
+function chime(rings){
+  if (!AC) return;
+  try {
+    if (AC.state === 'suspended') AC.resume();
+    const start = AC.currentTime + 0.05;
+    for (let r = 0; r < (rings || 1); r++){
+      [[988, 0], [740, 0.32]].forEach(([f, d]) => {
+        const t = start + r * 0.9 + d, o = AC.createOscillator(), g = AC.createGain(), o2 = AC.createOscillator(), g2 = AC.createGain();
+        o.type = 'sine'; o.frequency.value = f; o2.type = 'sine'; o2.frequency.value = f * 2;
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.45, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.8);
+        g2.gain.setValueAtTime(0.0001, t); g2.gain.exponentialRampToValueAtTime(0.08, t + 0.02); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+        o.connect(g).connect(AC.destination); o2.connect(g2).connect(AC.destination);
+        o.start(t); o.stop(t + 0.85); o2.start(t); o2.stop(t + 0.45);
+      });
+    }
+  } catch(e){}
+}
+const CAN_NOTIFY = 'Notification' in window;
+async function initNotify(){
+  if (CAN_NOTIFY && window.CUTS_API_URL && 'serviceWorker' in navigator && location.protocol === 'https:'){
+    try { SWR = await navigator.serviceWorker.register('/sw.js'); } catch(e){ SWR = null; }
+  }
+  updateBell();
+}
+function notifState(){ return CAN_NOTIFY ? Notification.permission : 'unsupported'; }
+function updateBell(){
+  const st = notifState();
+  $('bell').classList.toggle('on', st === 'granted');
+  $('bell').classList.toggle('off', st !== 'granted');
+  $('bell').title = st === 'granted' ? 'Sound & notifications are on' : 'Tap to turn on sound & notifications';
+}
+function sysNotify(title, body, tag){
+  if (notifState() !== 'granted') return;
+  const opt = { body, tag, renotify:true, icon:'/icon.png', badge:'/icon.png', vibrate:[250,120,250] };
+  if (SWR && SWR.showNotification) SWR.showNotification(title, opt).catch(() => {});
+  else { try { new Notification(title, opt); } catch(e){} }
+}
+let abTimer;
+function alertUser(title, body, tag, rings){
+  chime(rings);
+  try { if (navigator.vibrate) navigator.vibrate([250, 120, 250, 120, 250]); } catch(e){}
+  sysNotify(title, body, tag);
+  $('ab-title').textContent = title; $('ab-body').textContent = body;
+  $('alertbar').classList.remove('hidden');
+  clearTimeout(abTimer); abTimer = setTimeout(() => $('alertbar').classList.add('hidden'), 20000);
+}
+$('ab-x').onclick = () => $('alertbar').classList.add('hidden');
+$('ab-open').onclick = () => { $('alertbar').classList.add('hidden'); show('book'); };
+$('bell').onclick = async () => {
+  unlockAudio();
+  if (CAN_NOTIFY && Notification.permission === 'default'){ try { await Notification.requestPermission(); } catch(e){} }
+  updateBell();
+  const st = notifState();
+  chime(1);
+  if (st === 'granted') { toast('🔔 Sound & notifications are on for this device.'); sysNotify('The Cuts & Style', 'Notifications are working on this device.', 'test'); }
+  else if (st === 'denied') toast('Notifications are blocked. Allow them in the browser settings (🔒 next to the address). Sound still works while the app is open.', true);
+  else toast('This browser cannot show notifications here. Sound still plays while the app is open. For phone notifications, use cutsandstyle.vercel.app/app.', true);
+};
+const toMin = t => { const p = String(t).split(':').map(Number); return p[0] * 60 + p[1]; };
+function processAlerts(c){
+  if (!c || !c.upcoming || !S.user) return;
+  const me = S.user.name, seenKey = 'cs_seen_' + me;
+  const maxC = Math.max(0, ...c.upcoming.map(a => a.created || 0));
+  const last = Number(store.get(seenKey) || 0);
+  if (!last) store.set(seenKey, String(maxC || Date.now()));
+  else {
+    const fresh = c.upcoming.filter(a => a.created > last && a.bookedBy !== me);
+    fresh.slice(0, 3).forEach((a, i) => setTimeout(() => alertUser(
+      a.status === 'Pending' ? '🔔 New online booking – please confirm' : '📅 New booking',
+      `${a.customer} · ${dayName(a.date)} ${t12(a.time)}${a.service ? ' · ' + a.service : ''} · ${a.staff}`, 'new-' + a.id, 1), i * 2500));
+    if (fresh.length) { loadAppts && !$('v-book').classList.contains('hidden') && loadAppts(); }
+    if (maxC > last) store.set(seenKey, String(maxC));
+  }
+  const nowM = toMin(c.now);
+  c.upcoming.filter(a => a.status === 'Booked' && a.date === c.today).forEach(a => {
+    const left = toMin(a.time) - nowM, k = 'cs_rem_' + a.id;
+    if (left > 0 && left <= 15 && !store.get(k)){
+      store.set(k, '1');
+      alertUser(`⏰ Appointment in ${left} min`, `${t12(a.time)} · ${a.customer}${a.service ? ' · ' + a.service : ''} · ${a.staff}`, 'rem-' + a.id, 2);
+    }
+  });
+}
 
 /* ================= Navigation ================= */
 function show(v){
@@ -1532,6 +1651,19 @@ function renderSettings(){
   $('s-mail').value = st.notifyEmail || '';
   if (st.work){ $('s-start').value = st.work.start; $('s-grace').value = st.work.grace; }
   $('s-allow-other').checked = !!st.allowStaffOther;
+  if (st.alerts){
+    const al = st.alerts;
+    $('al-rem').className = 'okline' + (al.remindersOn ? '' : ' no');
+    $('al-rem').querySelector('span').textContent = al.remindersOn ? 'Reminders are ON – checked every 5 minutes' : (al.remindersOn === false ? 'Reminders are OFF – run setupReminders once (see below)' : 'Reminder status unknown – run setupReminders once');
+    $('al-email').checked = !!al.remindEmail;
+    $('al-tg').innerHTML = al.telegram
+      ? `<div class="okline"><i></i><span>Connected to <b>${esc(al.telegramName)}</b></span></div><div class="actions"><button class="btn sm" id="tg-test">Send test</button><button class="btn sm danger" id="tg-off">Disconnect</button></div>`
+      : `<ol class="alert-steps"><li>In Telegram, open <b>@BotFather</b> → send <b>/newbot</b> → give it a name (e.g. Cuts Style Alerts). Copy the <b>token</b> it gives you.</li><li>Make a Telegram group for the shop, add all staff, the owner and your new bot.</li><li>Send any message in the group, e.g. "hi".</li><li>Paste the token here and press Connect.</li></ol>
+         <div class="inline mt"><input id="tg-token" placeholder="Bot token, e.g. 123456:ABC-..." autocomplete="off"><button class="btn gold" id="tg-on">Connect</button></div>`;
+    if ($('tg-on')) $('tg-on').onclick = () => withBtn($('tg-on'), async () => { S.settings = await call('connectTelegram', S.token, $('tg-token').value); renderSettings(); success('Telegram connected', 'Check your group for the welcome message.'); });
+    if ($('tg-off')) $('tg-off').onclick = () => withBtn($('tg-off'), async () => { if (!confirmBox('Stop sending alerts to Telegram?')) return; S.settings = await call('disconnectTelegram', S.token); renderSettings(); toast('Telegram disconnected.'); });
+    if ($('tg-test')) $('tg-test').onclick = () => withBtn($('tg-test'), async () => { const r = await call('testAlerts', S.token); toast(r.telegram ? 'Test sent to Telegram.' : 'Could not send to Telegram.', !r.telegram); });
+  }
   if (st.site){
     const w = st.site;
     $('w-url').value = st.siteUrl || 'Deploy the app first, then the link appears here';
@@ -1576,6 +1708,8 @@ $('s-cat-new').addEventListener('keydown', e => { if (e.key === 'Enter') $('s-ca
 $('s-allow-other').onchange = async () => {
   try { S.settings = await call('saveAllowStaffOther', S.token, $('s-allow-other').checked); toast($('s-allow-other').checked ? 'Staff can now use "Others".' : 'Only admin can use "Others".'); } catch(e){}
 };
+$('al-email').onchange = async () => { try { S.settings = await call('saveAlerts', S.token, { remindEmail:$('al-email').checked }); toast('Saved.'); } catch(e){} };
+$('al-test').onclick = () => { unlockAudio(); alertUser('🔔 Test alert', 'This is how new bookings and reminders will sound.', 'test', 2); };
 $('w-save').onclick = () => withBtn($('w-save'), async () => {
   S.settings = await call('saveSite', S.token, {
     booking:$('w-booking').checked, showPrices:$('w-prices').checked, phone:$('w-phone').value, whatsapp:$('w-wa').value,
