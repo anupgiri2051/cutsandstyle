@@ -70,6 +70,14 @@ button{cursor:pointer}
 .pole{position:absolute;top:50%;width:14px;height:150px;border-radius:10px;transform:translateY(-50%);background:repeating-linear-gradient(-45deg,var(--gold) 0 10px,#f4f0e8 10px 20px,#1b1b20 20px 30px);background-size:100% 200%;animation:pole 3s linear infinite;box-shadow:0 0 0 4px #0e0e11,0 0 0 5px rgba(214,168,78,.35)}
 .pole.l{left:-7px}.pole.r{right:-7px}
 @keyframes pole{to{background-position:0 -84px}}
+.arch.photo{padding:0}
+.arch-in{position:absolute;inset:0;border-radius:inherit;overflow:hidden}
+.arch-photo{position:absolute;inset:0;width:100%!important;max-width:none!important;height:100%;object-fit:cover;object-position:50% 30%;filter:none!important}
+.arch-in::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,11,13,0) 45%,rgba(11,11,13,.92) 100%)}
+.arch-cap{position:absolute;left:0;right:0;bottom:26px;z-index:2;display:flex;flex-direction:column;align-items:center}
+.arch.photo::after{z-index:3}
+.arch-cap .tag{margin-top:0!important;color:#e9e3d8!important}
+.arch-cap .open-pill{margin-top:12px!important;background:rgba(11,11,13,.6)!important;backdrop-filter:blur(6px)}
 .arch .tag{margin-top:26px;font-size:12px;letter-spacing:3px;text-transform:uppercase;color:var(--muted)}
 .open-pill{margin-top:34px;display:inline-flex;align-items:center;gap:10px;padding:10px 18px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid var(--line2);font-size:14px}
 .open-pill i{width:9px;height:9px;border-radius:50%;background:#3ecf8e;box-shadow:0 0 0 4px rgba(62,207,142,.18)}
@@ -107,6 +115,18 @@ section.block{padding:90px 0;border-top:1px solid rgba(255,255,255,.04)}
 .feat{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
 .feat .ti{width:44px;height:44px;border-radius:14px;background:rgba(214,168,78,.12);color:var(--gold2);display:grid;place-items:center;margin-bottom:12px}
 .feat b{display:block;font-size:16px;margin-bottom:4px}.feat p{margin:0;color:var(--muted);font-size:14px}
+
+/* gallery */
+.gal{display:grid;grid-template-columns:2fr 1fr 1fr;gap:14px}
+.gal figure{position:relative;margin:0;border-radius:22px;overflow:hidden;border:1px solid var(--line);aspect-ratio:3/4;background:var(--card)}
+.gal figure.g-wide{aspect-ratio:auto}
+.gal img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .8s ease}
+.gal figure:hover img{transform:scale(1.04)}
+.gal figcaption{position:absolute;left:14px;bottom:14px;padding:6px 14px;border-radius:999px;background:rgba(11,11,13,.7);backdrop-filter:blur(6px);font-size:13px;color:#e9e3d8}
+@media (max-width:860px){.gal{grid-template-columns:1fr 1fr}.gal figure.g-wide{grid-column:1/-1;aspect-ratio:16/9}}
+@media (max-width:520px){.gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;padding-bottom:6px}.gal figure,.gal figure.g-wide{flex:0 0 84%;scroll-snap-align:center;aspect-ratio:3/4;grid-column:auto}.gal figure.g-wide{flex-basis:92%;aspect-ratio:4/3}}
+.ab-photo{margin-top:26px;border-radius:20px;overflow:hidden;border:1px solid var(--line);aspect-ratio:16/10}
+.ab-photo img{width:100%;height:100%;object-fit:cover;display:block}
 
 /* menu */
 .menu{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
@@ -211,7 +231,7 @@ footer small{color:var(--muted);font-size:13px}
 <header class="nav">
   <div class="wrap">
     <a href="#top" data-go="top" target="_self"><img class="logo-img" alt="The Cuts &amp; Style"></a>
-    <nav class="links"><a href="#about" data-go="about" target="_self">About</a><a href="#services" data-go="services" target="_self">Services</a><a href="#book" data-go="book" target="_self">Book</a><a href="#visit" data-go="visit" target="_self">Visit us</a></nav>
+    <nav class="links"><a href="#about" data-go="about" target="_self">About</a><a href="#gallery" data-go="gallery" target="_self">Gallery</a><a href="#services" data-go="services" target="_self">Services</a><a href="#book" data-go="book" target="_self">Book</a><a href="#visit" data-go="visit" target="_self">Visit us</a></nav>
     <a class="btn gold sm" href="#book" data-go="book" target="_self">Book now</a>
   </div>
 </header>
@@ -233,7 +253,7 @@ footer small{color:var(--muted);font-size:13px}
       </div>
     </div>
     <div class="hero-art reveal">
-      <div class="arch"><span class="pole l"></span><span class="pole r"></span><img class="logo-img" alt="The Cuts &amp; Style"><div class="tag">Barber · Salon · Style</div><div class="open-pill hidden" id="open-pill"></div></div>
+      <div class="arch photo"><span class="pole l"></span><span class="pole r"></span><div class="arch-in"><img class="arch-photo" src="/img/shop-front.jpg" alt="The Cuts &amp; Style shop front at night, Baglung Bazar"><div class="arch-cap"><div class="tag">Barber · Salon · Style</div><div class="open-pill hidden" id="open-pill"></div></div></div></div>
     </div>
   </div>
 </section>
@@ -246,6 +266,7 @@ footer small{color:var(--muted);font-size:13px}
         <p class="big" id="ab-text">A modern gents and ladies salon in the heart of Baglung Bazar.</p>
         <p class="muted">Since 2023 we have been looking after the people of Baglung – from everyday haircuts and clean shaves to colour, facials and ladies' styling, all under one roof.</p>
         <div class="team hidden" id="ab-team"><small>Meet the team</small><div class="chips" id="ab-names"></div></div>
+        <div class="ab-photo"><img src="/img/shop-chairs.jpg" alt="Inside The Cuts &amp; Style" loading="lazy" style="object-position:50% 70%"></div>
       </div>
       <div class="feats">
         <div class="feat"><span class="ti" data-ic="scissors"></span><b>Gents &amp; ladies</b><p>One menu for everyone – cuts, shaves, colour, facials and more.</p></div>
@@ -253,6 +274,17 @@ footer small{color:var(--muted);font-size:13px}
         <div class="feat"><span class="ti" data-ic="pin"></span><b>In Baglung Bazar</b><p id="ab-addr">Easy to find, right in the bazar.</p></div>
         <div class="feat"><span class="ti" data-ic="star"></span><b>Since 2023</b><p>A local shop that knows its customers by name.</p></div>
       </div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="gallery">
+  <div class="wrap">
+    <div class="sec-head reveal"><span class="script">Take a look</span><h2>Inside the shop</h2><p>Warm lights, clean chairs and a team ready for you – right in Baglung Bazar.</p></div>
+    <div class="gal reveal">
+      <figure class="g-wide"><img src="/img/shop-mirrors.jpg" alt="Barber stations with mirrors and warm lamps" loading="lazy"><figcaption>Our stations</figcaption></figure>
+      <figure><img src="/img/shop-chairs.jpg" alt="Row of chairs with The Cuts &amp; Style capes" loading="lazy"><figcaption>Ready for you</figcaption></figure>
+      <figure><img src="/img/shop-front.jpg" alt="The Cuts &amp; Style shop front at night" loading="lazy"><figcaption>Find us in the bazar</figcaption></figure>
     </div>
   </div>
 </section>
@@ -587,8 +619,8 @@ $('c-go').onclick = async () => {
 $('c-phone').addEventListener('keydown', e => { if (e.key === 'Enter') $('c-go').click(); });
 
 /* clean page addresses: /about /services /book /visit */
-const SECTIONS = ['about', 'services', 'book', 'visit'];
-const TITLES = { about:'About', services:'Services & prices', book:'Book an appointment', visit:'Visit us' };
+const SECTIONS = ['about', 'gallery', 'services', 'book', 'visit'];
+const TITLES = { about:'About', gallery:'Inside the shop', services:'Services & prices', book:'Book an appointment', visit:'Visit us' };
 const BASE_TITLE = 'The Cuts & Style – Gents & Ladies Salon, Baglung Bazar';
 const USE_PATHS = !IN_GAS && /^https?:$/.test(location.protocol) && !/claude|googleusercontent|localhost-hash/.test(location.hostname);
 function setAddr(id, push){
