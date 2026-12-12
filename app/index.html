@@ -318,6 +318,12 @@ tbody tr:hover td{background:rgba(255,255,255,.02)}
 .stack i{display:block;height:100%}
 .hero.staff strong{font-size:44px}
 .mt{margin-top:12px}
+#login{position:relative;background:#0c0c0e url("/img/shop-mirrors.jpg") center/cover no-repeat}
+#login::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,rgba(12,12,14,.62),rgba(12,12,14,.9) 72%);pointer-events:none}
+#login .login-box{position:relative;z-index:1}
+#login .name-btn{background:rgba(22,22,26,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#login .key{background:rgba(22,22,26,.8);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+@media (max-width:700px){#login{background-image:url("/img/shop-front.jpg");background-position:50% 20%}}
 #bell.on{color:var(--gold2);border-color:rgba(214,168,78,.5)}
 #bell.off{position:relative}
 #bell.off::after{content:"";position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--red)}
